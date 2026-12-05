@@ -127,15 +127,17 @@ details.more summary{cursor:pointer;font-weight:700;color:var(--em2);min-height:
     <div class="panel">
       <h2 id="formTitle">Artikel</h2>
       <div class="f"><label for="judul">Judul</label><input id="judul" placeholder="Tulis judul tulisan"><span class="h"><span id="jc" class="cnt"></span> &middot; Ideal 50&ndash;70 karakter agar tidak terpotong di Google.</span></div>
-      <div class="f" id="fFoto"><label>Foto utama</label><div class="drop" style="align-items:flex-start"><svg class="fico" aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span style="font-size:14.5px">Foto ditambahkan lewat <b>Blogger</b> setelah draf tersimpan. App menandai tempatnya dan menyiapkan keterangan foto untuk disalin.</span></div></div>
+      <div class="f" id="fFoto"><label>Foto utama</label><div class="drop" style="align-items:flex-start"><svg class="fico" aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span style="font-size:14.5px">Foto ditambahkan lewat <b>Blogger</b> setelah draf tersimpan, di awal tulisan. App menyiapkan keterangan foto untuk disalin.</span></div></div>
       <div id="typeFields"></div>
       <div class="f"><label for="wNama">Penulis</label>
         <div class="row"><input id="wNama" placeholder="Nama penulis atau Redaksi Ruang Bicara"><input id="wJab" placeholder="Jabatan / afiliasi (opsional)" aria-label="Jabatan atau afiliasi"></div>
         <input id="wTentang" placeholder="Tentang penulis, satu kalimat (opsional)" aria-label="Tentang penulis">
+        <input id="wEditor" placeholder="Editor (opsional)" aria-label="Editor">
         <span class="h">Nama terakhir tersimpan untuk tulisan berikutnya.</span>
       </div>
       <div class="f"><label>Kategori</label><div class="chips" id="cats"></div><span class="h">Label otomatis: <b id="autoLab"></b></span></div>
-      <div class="f" id="fIsi"><label for="isi">Isi tulisan</label><textarea id="isi" style="min-height:180px"></textarea><span class="h">Pisahkan paragraf dengan baris kosong. Baris diawali ## menjadi subjudul.</span></div>
+      <div class="f" id="fIsi"><label for="isi">Isi tulisan</label><textarea id="isi" style="min-height:180px"></textarea><span class="h">Pisahkan paragraf dengan baris kosong. Baris diawali ## menjadi subjudul; 2 subjudul atau lebih otomatis membuat Daftar Isi. Kalimat pertama otomatis diawali <b>Ruangbicara.com</b> bertaut; tulis kota di depan (mis. KLATEN – ) bila perlu. Baris diawali &gt; menjadi kutipan pilihan.</span></div>
+      <div class="f" id="fPoin"><label for="poin">Poin penting <span class="h" style="display:inline">(opsional)</span></label><textarea id="poin" rows="3" style="min-height:84px" placeholder="Satu poin per baris, maksimal 3"></textarea><span class="h">Tampil sebagai kotak ringkasan di bawah judul artikel.</span></div>
       <details class="more">
         <summary>Tambahan: dokumen, ralat, pembaruan</summary>
         <div class="f"><label for="unduh">Dokumen unduhan</label><input id="unduh" placeholder="Judul | link Google Drive | PDF, 5 halaman"></div>
@@ -292,9 +294,9 @@ const SAMPLE={
 };
 let type='artikel',state={},foto='',cats=[],postId='';const manual=new Set();
 const AUTOF=['subjudul','lokasi'];
-let W={nama:'Redaksi Ruang Bicara',jab:'',tentang:''};try{const w=JSON.parse(localStorage.getItem('rbtulis_w')||'{}');['nama','jab','tentang'].forEach(k=>{if(typeof w[k]==='string')W[k]=w[k];});}catch(e){}
-function writer(){return {nama:W.nama.trim(),jab:W.jab.trim(),tentang:W.tentang.trim()};}
-function buildWriter(){$('wNama').value=W.nama;$('wJab').value=W.jab;$('wTentang').value=W.tentang;}
+let W={nama:'Redaksi Ruang Bicara',jab:'',tentang:'',editor:''};try{const w=JSON.parse(localStorage.getItem('rbtulis_w')||'{}');['nama','jab','tentang','editor'].forEach(k=>{if(typeof w[k]==='string')W[k]=w[k];});}catch(e){}
+function writer(){return {nama:W.nama.trim(),jab:W.jab.trim(),tentang:W.tentang.trim(),editor:(W.editor||'').trim()};}
+function buildWriter(){$('wNama').value=W.nama;$('wJab').value=W.jab;$('wTentang').value=W.tentang;$('wEditor').value=W.editor||'';}
 const saveW=()=>{try{localStorage.setItem('rbtulis_w',JSON.stringify(W));}catch(e){}};
 const KEC=['Bayat','Cawas','Ceper','Delanggu','Gantiwarno','Jatinom','Jogonalan','Juwiring','Kalikotes','Karanganom','Karangdowo','Karangnongko','Kebonarum','Kemalang','Klaten Selatan','Klaten Tengah','Klaten Utara','Manisrenggo','Ngawen','Pedan','Polanharjo','Prambanan','Trucuk','Tulung','Wedi','Wonosari'];
 const now=new Date();const ym=now.getFullYear()+'/'+String(now.getMonth()+1).padStart(2,'0');
@@ -328,7 +330,10 @@ function capAuto(){
   const subj=type==='umkm'?(val('judul')+(val('x_usaha')?' produksi '+val('x_usaha'):'')):coreTitle();
   return subj+(lok?' di '+lok:'')+', '+tgl+'. Foto: Ruang Bicara';
 }
-const paras=()=>val('isi').split(/\n\s*\n/).map(p=>p.trim()).filter(p=>p&&!p.startsWith('## '));
+const DL_SITE=/^\s*(?:([^,\u2013\u2014\-]{2,40}?)\s*,\s*)?ruangbicara\.com\s*(?:,\s*([^\u2013\u2014\-]{2,40}?)\s*)?([\u2013\u2014\-]+|,)\s*/i,DL_CITY=/^\s*([A-Z][A-Z .'\/]{2,38}?)\s*(,)?\s*([\u2013\u2014\-]+)\s+/;
+function dlSplit(t){let m=DL_SITE.exec(t);if(m)return{city:(m[1]||m[2]||'').trim(),dash:m[3]===','?'\u2013':m[3],rest:t.slice(m[0].length)};m=DL_CITY.exec(t);if(m&&/[A-Z]{3}/.test(m[1]))return{city:m[1].trim(),dash:m[3],rest:t.slice(m[0].length)};return{city:'',dash:'\u2013',rest:t};}
+function dlHtml(t){const d=dlSplit(t);return '<b><a href="https://www.ruangbicara.com/">Ruangbicara.com</a></b>'+(d.city?', '+esc(d.city):'')+' '+d.dash+' '+esc(d.rest).replace(/\n/g,'<br />');}
+const paras=()=>val('isi').split(/\n\s*\n/).map(p=>p.trim()).filter(p=>p&&!p.startsWith('## ')&&!p.startsWith('>')).map((p,i)=>i?p:dlSplit(p).rest);
 function leadAuto(){return (paras()[0]||'').replace(/\s*\n\s*/g,' ');}
 const CONJ=/^(namun|tetapi|sementara itu|selain itu|padahal|meski demikian|meski begitu|oleh karena itu|karena itu|akibatnya|adapun|di sisi lain|dengan demikian),?\s+/i;
 const ATTR=/^([^.]{3,90}?),?\s+(mengatakan|menyebut(?:kan)?|menjelaskan|menuturkan|mengungkapkan|menegaskan|menyampaikan|menilai|mengakui|memastikan|berharap)\s+(bahwa\s+)?/i;
@@ -361,7 +366,7 @@ function autofill(){for(const id in AUTO_FN){const el=$(id);if(!el||manual.has(i
 function buildTypes(){$('types').innerHTML=TYPES.map(([k,n])=>'<button type="button" data-t="'+k+'" aria-pressed="'+(k===type)+'" style="--c:'+tc(n)+'"><i></i>'+n+'</button>').join('');}
 function buildForm(){
   $('formTitle').textContent=TYPES.find(t=>t[0]===type)[1];
-  ['fFoto','fCap','fAlt'].forEach(id=>$(id).hidden=type==='podcast');
+  ['fFoto','fCap','fAlt'].forEach(id=>$(id).hidden=type==='podcast');$('fPoin').hidden=!(type==='artikel'||type==='polling');
   const fs=FIELDS[type];
   let h='';const pairs=[];
   fs.forEach(f=>{const au=AUTOF.includes(f[0]);const v0=esc(state[f[0]]!=null?state[f[0]]:'');const ctl=f[0]==='subjudul'?'<textarea id="x_subjudul" data-auto="1" rows="2" style="min-height:70px">'+v0+'</textarea>':'<input id="x_'+f[0]+'" type="'+(f[3]||'text')+'"'+(f[4]?' inputmode="'+f[4]+'"':'')+(au?' data-auto="1"':'')+(f[2]&&!f[3]?' placeholder="Contoh: '+esc(f[2])+'"':'')+' value="'+v0+'">';const inp='<div class="f"><label for="x_'+f[0]+'">'+f[1]+(au?' <span data-a="x_'+f[0]+'"></span>':'')+'</label>'+ctl+'</div>';pairs.push(inp);});
@@ -400,7 +405,7 @@ function addCat(){
   custom[grp()]=(custom[grp()]||[]).concat(c);saveCustom();cats.push(c);
   buildCats([1,'Kategori '+c+' ditambahkan. Di beranda akan muncul seksi '+c+' setelah terbit.']);render();
 }
-function blankForm(){['judul','lead','isi','slug','alt','cap','unduh','ralat','baru'].forEach(id=>{if($(id))$(id).value='';});cats=[];state={};manual.clear();postId='';}
+function blankForm(){['judul','lead','isi','poin','slug','alt','cap','unduh','ralat','baru'].forEach(id=>{if($(id))$(id).value='';});cats=[];state={};manual.clear();postId='';}
 function read(){FIELDS[type].forEach(f=>state[f[0]]=val('x_'+f[0]));if(type==='polling')state.opts=[...document.querySelectorAll('#opts input')].map(i=>i.value);}
 
 function lines(){
@@ -410,18 +415,20 @@ function lines(){
   if(type==='umkm'){L.push(['Harga',rp(s.harga)],['WA',s.wa],['Nama Usaha',s.usaha],['Lokasi',s.lokasi]);}
   const E=[];
   if(type==='artikel'&&s.subjudul)E.push(['Subjudul',s.subjudul]);
-  {const w=writer();if(w.nama)E.push(['Penulis',w.nama+(w.jab?' | '+w.jab:'')]);if(w.tentang)E.push(['Tentang penulis',w.tentang]);}
+  {const w=writer();if(w.nama)E.push(['Penulis',w.nama+(w.jab?' | '+w.jab:'')]);if(w.tentang)E.push(['Tentang penulis',w.tentang]);if(w.editor)E.push(['Editor',w.editor]);}
   if(type==='polling'&&s.subjudul)E.push(['Subjudul',s.subjudul]);
   if(type==='polling'){E.push(['Polling',s.tanya],['Pilihan',(s.opts||[]).filter(Boolean).join(' | ')]);if(s.tutup)E.push(['Ditutup',shortD(s.tutup)]);}
+  if(type==='artikel'||type==='polling'){const pp=val('poin').split('\n').map(x=>x.replace(/^[\s•*\-\d.)]+/,'').trim()).filter(Boolean).slice(0,3);if(pp.length)E.unshift(['Poin penting',pp.join(' | ')]);}
   if(val('unduh'))E.push(['Unduh',val('unduh')]);if(val('ralat'))E.push(['Ralat',val('ralat')]);if(val('baru'))E.push(['Pembaruan',val('baru')]);
   return {L:L.filter(x=>x[1]),E:E.filter(x=>x[1])};
 }
 function html(){
   const {L,E}=lines();const o=[];
   L.forEach(x=>o.push('<p>'+esc(x[0])+': '+esc(x[1])+'</p>'));
-  if(type!=='podcast')o.push('<p>[FOTO UTAMA: sisipkan foto di sini lewat Blogger]</p>');
-  if(manual.has('lead')&&val('lead'))o.push('<p>'+esc(val('lead'))+'</p>');
-  val('isi').split(/\n\s*\n/).forEach(p=>{p=p.trim();if(!p)return;if(p.startsWith('## ')){const a=p.split('\n');o.push('<h2>'+esc(a[0].slice(3))+'</h2>');if(a.length>1)o.push('<p>'+esc(a.slice(1).join(' '))+'</p>');}else o.push('<p>'+esc(p).replace(/\n/g,'<br />')+'</p>');});
+  let dl=type==='artikel'||type==='polling';
+  const para=t=>{if(dl){dl=false;return '<p>'+dlHtml(t)+'</p>';}return '<p>'+esc(t).replace(/\n/g,'<br />')+'</p>';};
+  if(manual.has('lead')&&val('lead'))o.push(para(val('lead')));
+  val('isi').split(/\n\s*\n/).forEach(p=>{p=p.trim();if(!p)return;if(p.startsWith('## ')){const a=p.split('\n');o.push('<h2>'+esc(a[0].slice(3))+'</h2>');if(a.length>1)o.push(para(a.slice(1).join(' ')));}else if(/^>/.test(p))o.push('<blockquote>'+esc(p.split('\n').map(x=>x.replace(/^>\s?/,'')).join(' ').trim())+'</blockquote>');else o.push(para(p));});
   E.forEach(x=>o.push('<p>'+esc(x[0])+': '+esc(x[1])+'</p>'));
   return o.join('\n');
 }
@@ -470,8 +477,8 @@ function render(){
   $('out').textContent=html();
   const ed=postId?'<a href="'+editUrl(postId)+'" target="_blank" rel="noopener">Buka draf di Blogger</a>':'Buka draf di Blogger';
   $('steps').innerHTML=type==='podcast'?'<h3>Setelah draf tersimpan</h3><ol><li>'+ed+'.</li><li>Sisipkan video lewat ikon <b>Sisipkan video \u2192 YouTube</b> agar share link memakai thumbnail.</li><li>Kembali ke RB Tulis dan ketuk <b>Terbitkan</b> supaya permalink pendek terpasang.</li></ol>'
-   :'<h3>Setelah draf tersimpan</h3><ol><li>'+ed+', ketuk baris <b>[FOTO UTAMA]</b>, lalu sisipkan foto ukuran <b>Besar</b>.</li><li>Ketuk foto \u2192 <b>Tambahkan keterangan</b>, tempel keterangan foto<button class="cp" type="button" data-cp="cap">Salin</button></li><li>Ketuk foto \u2192 ikon pensil \u2192 <b>Teks alt</b>, tempel teks alt<button class="cp" type="button" data-cp="alt">Salin</button></li><li>Simpan (ikon disket) lalu kembali ke RB Tulis dan ketuk <b>Terbitkan</b>. Baris penanda dihapus otomatis dan app memeriksa foto sudah ada.</li></ol>';
-  try{localStorage.setItem('rbtulis',JSON.stringify({type,judul:val('judul'),lead:val('lead'),isi:val('isi'),cats,state,manual:[...manual],postId,slug:val('slug'),cap:val('cap'),alt:val('alt')}));}catch(e){}
+   :'<h3>Setelah draf tersimpan</h3><ol><li>'+ed+', letakkan kursor di awal paragraf pertama, lalu sisipkan foto ukuran <b>Besar</b>.</li><li>Ketuk foto \u2192 <b>Tambahkan keterangan</b>, tempel keterangan foto<button class="cp" type="button" data-cp="cap">Salin</button></li><li>Ketuk foto \u2192 ikon pensil \u2192 <b>Teks alt</b>, tempel teks alt<button class="cp" type="button" data-cp="alt">Salin</button></li><li>Simpan (ikon disket) lalu kembali ke RB Tulis dan ketuk <b>Terbitkan</b>. App memeriksa foto sudah ada sebelum terbit.</li></ol>';
+  try{localStorage.setItem('rbtulis',JSON.stringify({type,judul:val('judul'),lead:val('lead'),isi:val('isi'),poin:val('poin'),unduh:val('unduh'),ralat:val('ralat'),baru:val('baru'),cats,state,manual:[...manual],postId,slug:val('slug'),cap:val('cap'),alt:val('alt')}));}catch(e){}
 }
 function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),3200);}
 function setType(t){read();type=t;state={};['x_subjudul','x_lokasi'].forEach(k=>manual.delete(k));buildTypes();buildForm();render();}
@@ -486,7 +493,7 @@ document.addEventListener('input',e=>{const t=e.target;if(t.id==='newCat')return
 document.addEventListener('click',e=>{const d=e.target.closest('[data-dek]');if(d){$('x_subjudul').value=d.dataset.dek;manual.add('x_subjudul');render();return;}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-re]');if(!b)return;e.preventDefault();manual.delete(b.dataset.re);render();toast('Diisi ulang otomatis dari tulisan.');});
 $('typeFields').addEventListener('click',e=>{if(e.target.id==='addOpt'){read();if(state.opts.length<6){state.opts.push('');buildForm();render();}}const d=e.target.closest('[data-del]');if(d){read();if(state.opts.length>2){state.opts.splice(+d.dataset.del,1);buildForm();render();}else toast('Polling butuh minimal 2 pilihan.');}});
-['wNama','wJab','wTentang'].forEach(id=>$(id).addEventListener('input',()=>{W.nama=$('wNama').value;W.jab=$('wJab').value;W.tentang=$('wTentang').value;saveW();}));
+['wNama','wJab','wTentang','wEditor'].forEach(id=>$(id).addEventListener('input',()=>{W.nama=$('wNama').value;W.jab=$('wJab').value;W.tentang=$('wTentang').value;W.editor=$('wEditor').value;saveW();}));
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;document.body.dataset.v=b.dataset.v;[...$('tabs').children].forEach(x=>x.setAttribute('aria-selected',x===b));window.scrollTo({top:0});});
 $('steps').addEventListener('click',e=>{const b=e.target.closest('[data-cp]');if(!b)return;navigator.clipboard.writeText(val(b.dataset.cp)).then(()=>toast('Disalin. Tempel di Blogger.'),()=>toast('Tidak bisa menyalin otomatis. Salin dari kolomnya.'));});
 $('copy').addEventListener('click',()=>{navigator.clipboard.writeText($('out').textContent).then(()=>toast('Isi postingan disalin. Tempel di Tampilan HTML Blogger.'),()=>toast('Tidak bisa menyalin otomatis. Tekan lama teksnya untuk menyalin.'));});
@@ -564,7 +571,7 @@ async function saveDraft(silent){
 async function doDraft(){
   if(busy)return;busy=true;
   try{working('Menyimpan draf');await saveDraft();busy=false;
-    modal('Draf tersimpan',type==='podcast'?'<p>Draf masuk ke Blogger. Bila perlu, sisipkan video lewat ikon <b>Sisipkan video &rarr; YouTube</b> di Blogger, lalu kembali ke sini dan ketuk <b>Terbitkan</b>.</p>':'<p>Draf masuk ke Blogger dengan baris penanda <b>[FOTO UTAMA]</b>. Tambahkan foto di Blogger, tempel keterangan foto dan teks alt (tombol Salin ada di tab Kirim), simpan, lalu kembali ke sini dan ketuk <b>Terbitkan</b>.</p>',
+    modal('Draf tersimpan',type==='podcast'?'<p>Draf masuk ke Blogger. Bila perlu, sisipkan video lewat ikon <b>Sisipkan video &rarr; YouTube</b> di Blogger, lalu kembali ke sini dan ketuk <b>Terbitkan</b>.</p>':'<p>Draf masuk ke Blogger. Tambahkan foto di awal tulisan, tempel keterangan foto dan teks alt (tombol Salin ada di tab Kirim), simpan, lalu kembali ke sini dan ketuk <b>Terbitkan</b>.</p>',
       [{t:'Nanti'},{t:type==='podcast'?'Buka di Blogger':'Tambah foto di Blogger',href:editUrl(postId),pri:true}]);
   }catch(e){fail(e);}
 }
@@ -627,7 +634,7 @@ setInterval(authUi,60000);
 document.body.dataset.v='tulis';
 buildWriter();
 let saved=null;try{saved=JSON.parse(localStorage.getItem('rbtulis')||'null');}catch(e){}
-if(saved&&FIELDS[saved.type]){type=saved.type;(saved.manual||[]).forEach(x=>manual.add(x));postId=saved.postId||'';buildTypes();cats=saved.cats||[];state=saved.state||{};buildForm();$('judul').value=saved.judul||'';$('lead').value=saved.lead||'';$('isi').value=saved.isi||'';['slug','cap','alt'].forEach(k=>{if(manual.has(k)&&saved[k])$(k).value=saved[k];});render();}
+if(saved&&FIELDS[saved.type]){type=saved.type;(saved.manual||[]).forEach(x=>manual.add(x));postId=saved.postId||'';buildTypes();cats=saved.cats||[];state=saved.state||{};buildForm();$('judul').value=saved.judul||'';$('lead').value=saved.lead||'';$('isi').value=saved.isi||'';['poin','unduh','ralat','baru'].forEach(k=>{if($(k))$(k).value=saved[k]||'';});['slug','cap','alt'].forEach(k=>{if(manual.has(k)&&saved[k])$(k).value=saved[k];});render();}
 else{buildTypes();buildForm();render();}
 initAuth();
 }
